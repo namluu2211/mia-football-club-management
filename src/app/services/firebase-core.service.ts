@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 // so it stays out of the initial bundle.
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
 import type { Database } from 'firebase/database';
+import { getRealtimeDatabase } from './firebase-database';
 
 import { firebaseConfig, isFirebaseConfigValid } from '../config/firebase.config';
 
@@ -58,19 +59,12 @@ export class FirebaseCoreService {
     FirebaseCoreService.initializing = true;
     try {
       console.log('[FirebaseCore] initialize() start. Existing apps:', getApps().length);
-      const { getDatabase, ref, push, set, onValue, serverTimestamp, goOffline, goOnline } = await import('firebase/database');
       const existing = getApps();
       this.app = existing.length ? existing[0] : initializeApp(firebaseConfig);
       console.log('[FirebaseCore] App resolved. Name:', this.app.name);
-      // Some environments / emulators can throw if passing databaseURL explicitly. Try with URL then fallback.
-      try {
-        this.database = getDatabase(this.app, firebaseConfig.databaseURL);
-        console.log('[FirebaseCore] Database initialized with explicit URL.');
-      } catch (dbErr) {
-        console.warn('[FirebaseCore] getDatabase(databaseURL) failed, retrying without URL:', dbErr);
-        this.database = getDatabase(this.app);
-        console.log('[FirebaseCore] Database initialized WITHOUT explicit URL.');
-      }
+      const { api, db } = await getRealtimeDatabase(this.app);
+      this.database = db;
+      const { ref, push, set, onValue, serverTimestamp, goOffline, goOnline, getDatabase } = api;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       this._fb = { ref, push, set, onValue, serverTimestamp, goOffline, goOnline, getDatabase } as any;
       this.enabled = true;

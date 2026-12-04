@@ -10,6 +10,7 @@ import { map } from 'rxjs/operators';
 // Firebase imports (guarded by runtime validation)
 import { firebaseApp, isFirebaseConfigValid } from '../../config/firebase.config';
 import type { Database } from 'firebase/database';
+import { getRealtimeDatabase, FirebaseDatabaseApi } from '../../services/firebase-database';
 import { 
   PlayerInfo, 
   PlayerStatus,
@@ -42,7 +43,6 @@ export class PlayerService {
 
   // Firebase realtime database reference (lazy init)
   private realtimeEnabled = isFirebaseConfigValid && !!firebaseApp; // Could be enhanced with environment.features.firebaseRealtime
-  private rtHandle?: Promise<{ db: Database; api: typeof import('firebase/database') }>;
 
   // Internal flags
   private initialLoadPerformed = false;
@@ -100,11 +100,10 @@ export class PlayerService {
     }
   }
 
-  /** Loads firebase/database on first use so it stays out of the initial bundle. */
-  private realtime(): Promise<{ db: Database; api: typeof import('firebase/database') }> | null {
+  /** Shared Realtime Database handle (SDK loaded on first use). Returns null when Firebase is disabled. */
+  private realtime(): Promise<{ db: Database; api: FirebaseDatabaseApi }> | null {
     if (!this.realtimeEnabled || !firebaseApp) return null;
-    this.rtHandle ??= import('firebase/database').then(api => ({ api, db: api.getDatabase(firebaseApp as NonNullable<typeof firebaseApp>) }));
-    return this.rtHandle;
+    return getRealtimeDatabase(firebaseApp);
   }
 
   // Load players from Firebase Realtime DB

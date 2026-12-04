@@ -118,7 +118,8 @@ export class FirebasePlayerService {
   // Initialize database reference via firebaseService dynamic core
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const fb: any = (this.firebaseService as any)._fb;
-  this.database = fb.getDatabase(this.firebaseService['app']);
+  // Reuse the instance FirebaseCore created; calling getDatabase() again with different arguments throws.
+  this.database = this.firebaseService['database'] as Database;
   this.playersRef = fb.ref(this.database, 'players');
       console.log('✅ Firebase database initialized');
       
