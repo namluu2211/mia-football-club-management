@@ -2,28 +2,28 @@
   "rules": {
     ".read": true,
     "history": {
-      ".write": "auth != null && (auth.token.email.toLowerCase() == 'bktientu@gmail.com')"
+      ".write": "auth != null && (auth.token.email.toLowerCase() == 'bktientu@gmail.com' || auth.token.email.toLowerCase() == 'nguyenthuysy@gmail.com')"
     },
     "players": {
-      ".write": "auth != null && (auth.token.email.toLowerCase() == 'bktientu@gmail.com')"
+      ".write": "auth != null && (auth.token.email.toLowerCase() == 'bktientu@gmail.com' || auth.token.email.toLowerCase() == 'nguyenthuysy@gmail.com')"
     },
     "playerAvatars": {
-      ".write": "auth != null && (auth.token.email.toLowerCase() == 'bktientu@gmail.com')"
+      ".write": "auth != null && (auth.token.email.toLowerCase() == 'bktientu@gmail.com' || auth.token.email.toLowerCase() == 'nguyenthuysy@gmail.com')"
     },
     "playerMedia": {
-      ".write": "auth != null && (auth.token.email.toLowerCase() == 'bktientu@gmail.com')"
+      ".write": "auth != null && (auth.token.email.toLowerCase() == 'bktientu@gmail.com' || auth.token.email.toLowerCase() == 'nguyenthuysy@gmail.com')"
     },
     "matchResults": {
-      ".write": "auth != null && (auth.token.email.toLowerCase() == 'bktientu@gmail.com')"
+      ".write": "auth != null && (auth.token.email.toLowerCase() == 'bktientu@gmail.com' || auth.token.email.toLowerCase() == 'nguyenthuysy@gmail.com')"
     },
     "playerStats": {
-      ".write": "auth != null && (auth.token.email.toLowerCase() == 'bktientu@gmail.com')"
+      ".write": "auth != null && (auth.token.email.toLowerCase() == 'bktientu@gmail.com' || auth.token.email.toLowerCase() == 'nguyenthuysy@gmail.com')"
     },
     "fundTransactions": {
-      ".write": "auth != null && (auth.token.email.toLowerCase() == 'bktientu@gmail.com')"
+      ".write": "auth != null && (auth.token.email.toLowerCase() == 'bktientu@gmail.com' || auth.token.email.toLowerCase() == 'nguyenthuysy@gmail.com')"
     },
     "statistics": {
-      ".write": "auth != null && (auth.token.email.toLowerCase() == 'bktientu@gmail.com')"
+      ".write": "auth != null && (auth.token.email.toLowerCase() == 'bktientu@gmail.com' || auth.token.email.toLowerCase() == 'nguyenthuysy@gmail.com')"
     }
   }
 }
