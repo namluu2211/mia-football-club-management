@@ -5,5 +5,12 @@
     "displayName": "Nam Lưu",
     "role": "superadmin",
     "permissions": ["read", "write", "delete", "admin_panel", "user_management"]
+  },
+  {
+    "email": "nguyenthuysy@gmail.com",
+    "username": "SyNguyen",
+    "displayName": "Sy Nguyễn",
+    "role": "admin",
+    "permissions": ["read", "write", "admin_panel"]
   }
 ]
