@@ -143,10 +143,6 @@ interface FundSummary {
             <span class="action-icon">📋</span>
             <span class="action-text">Báo cáo</span>
           </button>
-          <button class="quick-action-btn sync-action" (click)="syncWithMatches()" appDisableUnlessCanEdit>
-            <span class="action-icon">🔄</span>
-            <span class="action-text">Đồng bộ trận đấu</span>
-          </button>
         </div>
       </div>
     
@@ -483,10 +479,6 @@ export class FundComponent implements OnInit, OnDestroy {
     console.log('Generating report...');
   }
 
-  syncWithMatches() {
-    // Implement match synchronization
-    console.log('Syncing with matches...');
-  }
 
   exportTransactions() {
     // Implement export functionality

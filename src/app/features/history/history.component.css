@@ -67,7 +67,7 @@
   border: 1px solid #e0f2fe;
 }
 
-.sync-btn, .export-btn {
+.export-btn {
   padding: 10px 20px;
   border: none;
   border-radius: 8px;
@@ -76,10 +76,6 @@
   font-size: 0.9rem;
 }
 
-.sync-btn {
-  background: #3b82f6;
-  color: white;
-}
 
 .export-btn {
   background: #10b981;
