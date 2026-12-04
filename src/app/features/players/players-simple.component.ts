@@ -359,10 +359,16 @@ import { AssetOptimizationService } from '../../services/asset-optimization.serv
                     <label><span>Vị trí</span><input name="position" [(ngModel)]="createModel.position" /></label>
                     <label><span>Chiều cao (cm)</span><input type="number" name="height" [(ngModel)]="createModel.height" (change)="onCreateHeightChange($event)" /></label>
                     <label><span>Cân nặng (kg)</span><input type="number" name="weight" [(ngModel)]="createModel.weight" (change)="onCreateWeightChange($event)" /></label>
-                    <label><span>Avatar URL</span><input name="avatar" [(ngModel)]="createModel.avatar" maxlength="300" placeholder="https://..." /></label>
+                    @if (isDataUrl(createModel.avatar)) {
+                        <div class="full avatar-embedded"><span>Avatar</span><div class="avatar-embedded-row">Ảnh chọn từ máy ({{ dataUrlKb(createModel.avatar) }} KB) <button type="button" class="ghost-btn" (click)="createModel.avatar=''">Xóa ảnh</button></div></div>
+                      } @else {
+                        <label><span>Avatar URL</span><input name="avatar" [(ngModel)]="createModel.avatar" maxlength="300" placeholder="https://..." /></label>
+                      }
                     <label><span>Video URL</span><input name="videoUrl" [(ngModel)]="createModel.videoUrl" maxlength="500" placeholder="YouTube, TikTok, Facebook, Instagram, Vimeo, Drive, OneDrive..." /></label>
                     <label class="full"><span>Ghi chú</span><textarea name="notes" [(ngModel)]="createModel.notes" rows="2" maxlength="400" placeholder="Ghi chú nội bộ"></textarea></label>
                     <label class="full"><span>Chọn ảnh (tùy chọn)</span><input type="file" accept="image/*" (change)="onCreateAvatarFileChange($event)" /></label>
+                      @if (uploadingCreate) { <div class="form-hint full">Đang xử lý ảnh...</div> }
+                      @if (uploadError) { <div class="form-error full" role="alert">{{ uploadError }}</div> }
                   </div>
                   @if (createModel.avatar) {
                     <div class="avatar-preview">
@@ -398,10 +404,16 @@ import { AssetOptimizationService } from '../../services/asset-optimization.serv
                       <label><span>Vị trí</span><input name="position" [(ngModel)]="editModel.position" /></label>
                       <label><span>Chiều cao (cm)</span><input type="number" name="height" [(ngModel)]="editModel.height" (change)="onEditHeightChange($event)" /></label>
                       <label><span>Cân nặng (kg)</span><input type="number" name="weight" [(ngModel)]="editModel.weight" (change)="onEditWeightChange($event)" /></label>
-                      <label><span>Avatar URL</span><input name="avatar" [(ngModel)]="editModel.avatar" maxlength="300" placeholder="https://..." /></label>
+                      @if (isDataUrl(editModel.avatar)) {
+                        <div class="full avatar-embedded"><span>Avatar</span><div class="avatar-embedded-row">Ảnh chọn từ máy ({{ dataUrlKb(editModel.avatar) }} KB) <button type="button" class="ghost-btn" (click)="editModel.avatar=''">Xóa ảnh</button></div></div>
+                      } @else {
+                        <label><span>Avatar URL</span><input name="avatar" [(ngModel)]="editModel.avatar" maxlength="300" placeholder="https://..." /></label>
+                      }
                       <label><span>Video URL</span><input name="videoUrl" [(ngModel)]="editModel.videoUrl" maxlength="500" placeholder="YouTube, TikTok, Facebook, Instagram, Vimeo, Drive, OneDrive..." /></label>
                       <label class="full"><span>Ghi chú</span><textarea name="notes" [(ngModel)]="editModel.notes" rows="2" maxlength="400" placeholder="Ghi chú nội bộ"></textarea></label>
                       <label class="full"><span>Chọn ảnh mới</span><input type="file" accept="image/*" (change)="onEditAvatarFileChange($event)" /></label>
+                      @if (uploadingEdit) { <div class="form-hint full">Đang xử lý ảnh...</div> }
+                      @if (uploadError) { <div class="form-error full" role="alert">{{ uploadError }}</div> }
                     </div>
                     @if (editModel.avatar) {
                       <div class="avatar-preview">
@@ -944,7 +956,19 @@ export class PlayersSimpleComponent implements OnInit, OnDestroy {
     }
   }
 
-  closePanels() {
+  isDataUrl(value: string | undefined | null): boolean {
+    return typeof value === 'string' && value.startsWith('data:');
+  }
+  dataUrlKb(value: string | undefined | null): number {
+    return value ? Math.max(1, Math.round(((value.length - value.indexOf(',') - 1) * 3) / 4 / 1024)) : 0;
+  }
+  private describeSaveError(e: unknown): string {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (/permission[_ ]denied/i.test(msg)) return 'Không lưu được: tài khoản hiện tại không có quyền chỉnh sửa. Hãy đăng nhập bằng tài khoản quản trị.';
+    if (/network|offline|disconnected|timeout/i.test(msg)) return 'Không lưu được: mất kết nối mạng. Vui lòng thử lại.';
+    return 'Không lưu được thay đổi. Vui lòng thử lại.';
+  }  closePanels() {
+    this.uploadError = '';
     this.isDetailOpen = false;
     this.isCreateOpen = false;
     this.isEditOpen = false;
@@ -980,6 +1004,7 @@ export class PlayersSimpleComponent implements OnInit, OnDestroy {
       this.closePanels();
     } catch (e) {
       console.error('Error creating player', e);
+      this.toast.error(this.describeSaveError(e));
     }
   }
 
@@ -1028,6 +1053,7 @@ export class PlayersSimpleComponent implements OnInit, OnDestroy {
       this.closePanels();
     } catch (e) {
       console.error('Error updating player', e);
+      this.toast.error(this.describeSaveError(e));
     }
   }
 

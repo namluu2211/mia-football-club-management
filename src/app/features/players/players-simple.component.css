@@ -883,3 +883,28 @@
     /* contain horizontal scrolling of the wide table inside its card, never the whole page */
     .table-wrapper { max-height: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
   }
+
+  /* ===== Avatar upload feedback ===== */
+  .form-error {
+    grid-column: 1 / -1;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #fdecea;
+    color: #b3261e;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .form-hint.full { grid-column: 1 / -1; font-size: 0.8rem; color: #5f6368; }
+  .avatar-embedded { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .avatar-embedded > span { font-size: 0.85rem; font-weight: 600; }
+  .avatar-embedded-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px dashed #c4c7ff;
+    border-radius: 10px;
+    background: #f6f7ff;
+    font-size: 0.85rem;
+  }
