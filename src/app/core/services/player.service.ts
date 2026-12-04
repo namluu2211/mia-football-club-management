@@ -9,7 +9,7 @@ import { BehaviorSubject, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 // Firebase imports (guarded by runtime validation)
 import { firebaseApp, isFirebaseConfigValid } from '../../config/firebase.config';
-import type { Database } from 'firebase/database';
+import type { Database, DataSnapshot } from 'firebase/database';
 import { getRealtimeDatabase, FirebaseDatabaseApi } from '../../services/firebase-database';
 import { 
   PlayerInfo, 
@@ -43,6 +43,12 @@ export class PlayerService {
 
   // Firebase realtime database reference (lazy init)
   private realtimeEnabled = isFirebaseConfigValid && !!firebaseApp; // Could be enhanced with environment.features.firebaseRealtime
+  /** Stops the live /players listener (set once attached, so refreshPlayers() never attaches twice). */
+  private stopRealtimeListener: (() => void) | null = null;
+  /** True once /players has been seen with data, so a later empty snapshot really means 'all deleted'. */
+  private loadedFromPlayersNode = false;
+  /** Fingerprint of the last raw /players data applied; migrated objects can't be compared (migration stamps 'now'). */
+  private lastRemoteFingerprint: string | null = null;
 
   // Internal flags
   private initialLoadPerformed = false;
@@ -76,7 +82,12 @@ export class PlayerService {
 
       if (this.realtimeEnabled) {
         console.log('🌐 Realtime mode enabled - loading players from Firebase Realtime DB');
-        await this.loadFromRealtime();
+        try {
+          await this.loadFromRealtime();
+        } finally {
+          // Keep listening even if the first read failed, so the list recovers by itself once the connection is back.
+          void this.attachRealtimeListener();
+        }
       } else {
         // Offline / local fallback
         const cachedData = this.loadFromLocalStorage();
@@ -100,6 +111,54 @@ export class PlayerService {
     }
   }
 
+  /**
+   * Keeps the player list in sync with Firebase for as long as the app is open.
+   * Replaces the old manual "Đồng bộ Firebase" button: changes made on other devices appear on their own.
+   */
+  private async attachRealtimeListener(): Promise<void> {
+    if (this.stopRealtimeListener) return;
+    try {
+      const rt = await this.realtime();
+      if (!rt || this.stopRealtimeListener) return;
+      const { db, api: { ref, onValue } } = rt;
+      this.stopRealtimeListener = onValue(
+        ref(db, 'players'),
+        (snapshot: DataSnapshot) => this.applyRemoteSnapshot(snapshot),
+        (error: Error) => console.warn('⚠ Realtime players listener error:', error)
+      );
+    } catch (error) {
+      console.warn('⚠ Could not attach realtime players listener:', error);
+    }
+  }
+
+  private applyRemoteSnapshot(snapshot: DataSnapshot): void {
+    try {
+      if (!snapshot.exists()) {
+        // Never seen data under /players (legacy root fallback in use): leave what we loaded alone.
+        if (this.loadedFromPlayersNode && this._players$.value.size > 0) { this.lastRemoteFingerprint = null; this.updatePlayersMap([]); }
+        return;
+      }
+      this.loadedFromPlayersNode = true;
+      const raw = snapshot.val() as Record<string, unknown>;
+      const fingerprint = PlayerService.stableJson(raw);
+      if (fingerprint === this.lastRemoteFingerprint) return; // same data as before: nothing to do
+      this.lastRemoteFingerprint = fingerprint;
+      const list: PlayerInfo[] = Object.values(raw).map(p => this.migratePlayerData(p as LegacyInput));
+      this.updatePlayersMap(list);
+    } catch (error) {
+      console.error('❌ Failed to apply realtime players update:', error);
+    }
+  }
+
+  /** JSON with sorted keys, so the same data compares equal regardless of property order. */
+  private static stableJson(value: unknown): string {
+    if (Array.isArray(value)) return `[${value.map(v => PlayerService.stableJson(v)).join(',')}]`;
+    if (value && typeof value === 'object') {
+      const o = value as Record<string, unknown>;
+      return `{${Object.keys(o).sort().filter(k => o[k] !== undefined).map(k => `${JSON.stringify(k)}:${PlayerService.stableJson(o[k])}`).join(',')}}`;
+    }
+    return JSON.stringify(value) ?? 'null';
+  }
   /** Shared Realtime Database handle (SDK loaded on first use). Returns null when Firebase is disabled. */
   private realtime(): Promise<{ db: Database; api: FirebaseDatabaseApi }> | null {
     if (!this.realtimeEnabled || !firebaseApp) return null;
@@ -115,7 +174,9 @@ export class PlayerService {
       const playersRef = ref(db, 'players');
       const snapshot = await get(playersRef);
       if (snapshot.exists()) {
+        this.loadedFromPlayersNode = true;
         const raw = snapshot.val();
+        this.lastRemoteFingerprint = PlayerService.stableJson(raw); // so the listener's first snapshot is not applied twice
   const list: PlayerInfo[] = Object.values(raw).map(p => this.migratePlayerData(p as LegacyInput));
         console.log('🌐 Loaded', list.length, 'players from Realtime DB');
         this.updatePlayersMap(list);

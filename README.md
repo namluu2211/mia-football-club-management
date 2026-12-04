@@ -600,6 +600,14 @@ For support and questions:
 
 CI (`.github/workflows/build-deploy.yml`) runs `npm ci`, lint, build and tests. A failing test or lint error fails the build.
 
+### Data sync
+There are no manual sync buttons. Data is kept up to date automatically whenever the app is open:
+- **Match history** (and the match totals on the Fund page) are streamed live from Firebase.
+- **Players** are read when the app opens and then kept live: a player added, edited or removed on another device appears on its own.
+- If a save is refused or fails, the change is rolled back on screen and an error toast explains why.
+
+Known limit: manual fund transactions added on the Fund page are stored in that browser only (`localStorage`), not in Firebase.
+
 ### Admins and security rules
 - The admin list lives in `src/app/config/admin-users.json`. It drives the UI **and** the generated Firebase rules.
 - After changing it, run `npm run firebase:rules` and commit `database.rules.json` and `storage.rules`, then `npm run deploy:rules`.

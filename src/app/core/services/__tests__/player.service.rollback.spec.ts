@@ -13,6 +13,7 @@ const writeOp = jest.fn(async () => {
 const fakeApi = {
   ref: jest.fn((_db: unknown, path: string) => ({ path })),
   get: jest.fn(async () => ({ exists: () => false, val: () => null })),
+  onValue: jest.fn(() => () => undefined),
   update: writeOp,
   set: writeOp,
   remove: writeOp

@@ -47,17 +47,6 @@ import { AssetOptimizationService } from '../../services/asset-optimization.serv
               </div>
             </button>
     
-            <button
-              (click)="testLoadPlayers()"
-              class="action-card reload-data">
-              <div class="action-icon">
-                <i class="fas fa-sync-alt"></i>
-              </div>
-              <div class="action-content">
-                <h4>Đồng bộ Firebase</h4>
-                <p>Tải dữ liệu mới nhất</p>
-              </div>
-            </button>
     
             <button
               (click)="exportPlayerStats()"

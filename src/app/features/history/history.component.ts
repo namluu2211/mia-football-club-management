@@ -1,7 +1,6 @@
 import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FirebaseService, HistoryEntry } from '../../services/firebase.service';
-import { DataStoreService } from '../../core/services/data-store.service';
 import { FormsModule } from '@angular/forms';
 import { PermissionService } from '../../core/services/permission.service';
 import { CanEditDirective } from '../../shared/can-edit.directive';
@@ -32,18 +31,6 @@ import { Router } from '@angular/router';
               <i class="fas fa-trophy"></i>
               <span>{{ filteredMatches.length }}/{{ matches.length }}</span>
             </div>
-            <button class="action-button sync-btn" (click)="syncData()">
-              <i class="fas fa-sync-alt"></i>
-              <span>Sync Data</span>
-            </button>
-            <button
-              class="action-button fund-sync-btn"
-              (click)="syncFundFromHistory()"
-              [disabled]="isSyncingFund"
-              *appCanEdit>
-              <i class="fas" [class.fa-sync-alt]="isSyncingFund" [class.fa-spin]="isSyncingFund" [class.fa-coins]="!isSyncingFund"></i>
-              <span>{{ isSyncingFund ? 'Đang sync...' : 'Sync Fund' }}</span>
-            </button>
             <button class="action-button export-btn" (click)="exportData()">
               <i class="fas fa-file-export"></i>
               <span>Xuất dữ liệu</span>
@@ -56,13 +43,6 @@ import { Router } from '@angular/router';
         </div>
       </div>
     
-      <!-- Fund Sync Result -->
-      @if (showFundSyncResult) {
-        <div class="fund-sync-alert success-alert" aria-live="polite" aria-atomic="true">
-          <i class="fas fa-check-circle"></i>
-          <span>{{ fundSyncMessage }}</span>
-        </div>
-      }
     
       <!-- Modern Financial Overview Section -->
       <div class="financial-overview-section">
@@ -767,20 +747,8 @@ import { Router } from '@angular/router';
       transform: translateY(-1px);
     }
 
-    .sync-btn {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-    }
 
-    .fund-sync-btn {
-      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-      color: white;
-    }
 
-    .fund-sync-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
 
     .export-btn {
       background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
@@ -794,18 +762,6 @@ import { Router } from '@angular/router';
     @keyframes spin {
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
-    }
-
-    /* Fund Sync Alert */
-    .fund-sync-alert {
-      margin: 0 0 24px 0;
-      padding: 16px 24px;
-      border-radius: 16px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-weight: 600;
-      animation: slideDown 0.4s ease;
     }
 
     .success-alert {
@@ -1201,39 +1157,6 @@ import { Router } from '@angular/router';
       color: #dc3545;
     }
     
-    /* Fund Sync Styles */
-    .fund-sync-btn {
-      padding: 8px 16px;
-      background: #28a745;
-      color: white;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 14px;
-      font-weight: 500;
-      transition: all 0.3s ease;
-    }
-    
-    .fund-sync-btn:hover:not(:disabled) {
-      background: #218838;
-      transform: translateY(-1px);
-    }
-    
-    .fund-sync-btn:disabled {
-      background: #6c757d;
-      cursor: not-allowed;
-      opacity: 0.7;
-    }
-    
-    .fund-sync-result {
-      background: linear-gradient(135deg, #28a745, #20c997);
-      color: white;
-      padding: 16px 20px;
-      margin: 20px 0;
-      border-radius: 8px;
-      box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
-      animation: slideInDown 0.5s ease-out;
-    }
 
     /* Status & Debug */
     .status-bar {
@@ -1289,17 +1212,6 @@ import { Router } from '@angular/router';
       line-height: 1.5;
     }
     
-    @keyframes slideInDown {
-      from {
-        opacity: 0;
-        transform: translateY(-20px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
     /* Modern Date Group Styles */
     .date-group {
       margin-bottom: 24px;
@@ -2077,7 +1989,6 @@ import { Router } from '@angular/router';
 })
 export class HistoryComponent implements OnInit, OnDestroy {
   private firebaseService = inject(FirebaseService);
-  private dataStore = inject(DataStoreService);
   private firebaseAuth = inject(FirebaseAuthService);
   private router = inject(Router);
   private permission = inject(PermissionService);
@@ -2102,10 +2013,6 @@ export class HistoryComponent implements OnInit, OnDestroy {
   dateFilter = '';
   scoreFilter = 'all'; // 'all', 'win', 'loss', 'draw'
   
-  // Fund sync properties
-  isSyncingFund = false;
-  fundSyncMessage = '';
-  showFundSyncResult = false;
 
   // Collapse state properties for date groups (months)
   dateCollapseStates: Record<string, boolean> = {};
@@ -2439,9 +2346,6 @@ export class HistoryComponent implements OnInit, OnDestroy {
     };
   }
 
-  async syncData(): Promise<void> {
-    await this.loadMatches();
-  }
 
   applyFilters(): void {
     let filtered = [...this.matches];
@@ -2512,61 +2416,6 @@ export class HistoryComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
-  async syncFundFromHistory(): Promise<void> {
-    if (!this.canEdit) {
-      console.warn('❌ Fund sync not allowed - insufficient permissions');
-      return;
-    }
-
-    try {
-      this.isSyncingFund = true;
-      this.fundSyncMessage = 'Đang đồng bộ quỹ từ lịch sử trận đấu...';
-      
-      console.log('💰 Starting fund sync from match history...');
-      console.log('📊 Processing', this.matches.length, 'matches for fund sync');
-
-      const result = await this.dataStore.syncFundWithMatchHistory(this.matches);
-      
-      let message = '';
-      if (result.transactionsAdded > 0) {
-        message = `✅ Đã thêm ${result.transactionsAdded} giao dịch từ lịch sử trận đấu`;
-        
-        // Also recalculate fund balance to ensure accuracy
-        const balanceResult = await this.dataStore.recalculateFundBalanceFromHistory();
-        message += `\n💰 Số dư quỹ: ${balanceResult.oldBalance.toLocaleString()} → ${balanceResult.newBalance.toLocaleString()} đ`;
-      } else {
-        message = '✅ Quỹ đã được đồng bộ, không có giao dịch nào cần thêm';
-      }
-
-      if (result.errors.length > 0) {
-        message += `\n⚠️ Có ${result.errors.length} lỗi trong quá trình xử lý`;
-        console.warn('Fund sync errors:', result.errors);
-      }
-
-      this.fundSyncMessage = message;
-      this.showFundSyncResult = true;
-
-      // Auto hide message after 5 seconds
-      setTimeout(() => {
-        this.showFundSyncResult = false;
-        this.fundSyncMessage = '';
-      }, 5000);
-
-      console.log('✅ Fund sync completed successfully');
-      
-    } catch (error) {
-      console.error('❌ Error syncing fund from history:', error);
-      this.fundSyncMessage = `❌ Lỗi khi đồng bộ quỹ: ${(error as Error).message}`;
-      this.showFundSyncResult = true;
-      
-      setTimeout(() => {
-        this.showFundSyncResult = false;
-        this.fundSyncMessage = '';
-      }, 5000);
-    } finally {
-      this.isSyncingFund = false;
-    }
-  }
 
   exportCsv(): void {
     downloadCsv(`thanglong_fc_history_${new Date().toISOString().split('T')[0]}.csv`, historyToCsv(this.filteredMatches));

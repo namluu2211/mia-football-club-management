@@ -344,11 +344,6 @@
   background: white;
 }
 
-.sync-action:hover:not(:disabled) {
-  border-color: #764ba2;
-  background: white;
-}
-
 /* Enhanced Transaction Section */
 .transaction-section {
   background: white;
