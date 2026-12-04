@@ -10,6 +10,7 @@ import { map } from 'rxjs/operators';
 // Firebase imports (guarded by runtime validation)
 import { firebaseApp, isFirebaseConfigValid } from '../../config/firebase.config';
 import type { Database } from 'firebase/database';
+import { getRealtimeDatabase, FirebaseDatabaseApi } from '../../services/firebase-database';
 import { 
   PlayerInfo, 
   PlayerStatus,
@@ -42,7 +43,6 @@ export class PlayerService {
 
   // Firebase realtime database reference (lazy init)
   private realtimeEnabled = isFirebaseConfigValid && !!firebaseApp; // Could be enhanced with environment.features.firebaseRealtime
-  private rtHandle?: Promise<{ db: Database; api: typeof import('firebase/database') }>;
 
   // Internal flags
   private initialLoadPerformed = false;
@@ -100,11 +100,10 @@ export class PlayerService {
     }
   }
 
-  /** Loads firebase/database on first use so it stays out of the initial bundle. */
-  private realtime(): Promise<{ db: Database; api: typeof import('firebase/database') }> | null {
+  /** Shared Realtime Database handle (SDK loaded on first use). Returns null when Firebase is disabled. */
+  private realtime(): Promise<{ db: Database; api: FirebaseDatabaseApi }> | null {
     if (!this.realtimeEnabled || !firebaseApp) return null;
-    this.rtHandle ??= import('firebase/database').then(api => ({ api, db: api.getDatabase(firebaseApp as NonNullable<typeof firebaseApp>) }));
-    return this.rtHandle;
+    return getRealtimeDatabase(firebaseApp);
   }
 
   // Load players from Firebase Realtime DB
@@ -302,13 +301,19 @@ export class PlayerService {
       newPlayer.weight = this.coerceNumber(newPlayer.weight);
 
       // Add to current map
+      const previousMap = this._players$.value;
       const currentMap = new Map(this._players$.value);
       currentMap.set(newPlayer.id, newPlayer);
       this._players$.next(currentMap);
 
       const persistList = Array.from(currentMap.values()).map(p => this.stripInternalFields(p));
       if (this.realtimeEnabled) {
-        await this.writePlayerRealtime(this.stripInternalFields(newPlayer));
+        try {
+          await this.writePlayerRealtime(this.stripInternalFields(newPlayer));
+        } catch (writeError) {
+          this._players$.next(previousMap);
+          throw writeError;
+        }
         this.saveToLocalStorage(persistList);
       } else {
         this.saveToLocalStorage(persistList);
@@ -328,6 +333,7 @@ export class PlayerService {
     try {
       this._loading$.next(true);
       
+      const previousMap = this._players$.value;
       const currentMap = new Map(this._players$.value);
       const existingPlayer = currentMap.get(id);
       
@@ -350,7 +356,12 @@ export class PlayerService {
 
       const persistList = Array.from(currentMap.values()).map(p => this.stripInternalFields(p));
       if (this.realtimeEnabled) {
-        await this.writePlayerRealtime(this.stripInternalFields(updatedPlayer));
+        try {
+          await this.writePlayerRealtime(this.stripInternalFields(updatedPlayer));
+        } catch (writeError) {
+          this._players$.next(previousMap); // do not leave an unsaved change on screen
+          throw writeError;
+        }
         this.saveToLocalStorage(persistList);
       } else {
         this.saveToLocalStorage(persistList);
@@ -377,11 +388,17 @@ export class PlayerService {
         throw new Error(`Player with id ${id} not found`);
       }
 
+      const previousMap = this._players$.value;
       currentMap.delete(id);
       this._players$.next(currentMap);
 
       if (this.realtimeEnabled) {
-        await this.deletePlayerRealtime(id);
+        try {
+          await this.deletePlayerRealtime(id);
+        } catch (deleteError) {
+          this._players$.next(previousMap); // restore the player if the remote delete failed
+          throw deleteError;
+        }
       } else {
         this.saveToLocalStorage(Array.from(currentMap.values()));
       }

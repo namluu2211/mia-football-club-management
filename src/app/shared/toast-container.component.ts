@@ -1,6 +1,7 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ToastService } from '../core/services/toast.service';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ToastService, ToastMessage } from '../core/services/toast.service';
 
 @Component({
   selector: 'app-toast-container',
@@ -12,12 +13,7 @@ import { ToastService } from '../core/services/toast.service';
       @for (msg of messages(); track trackById($index, msg)) {
         <div class="toast" [class]="'toast ' + msg.type" role="alert">
           <div class="icon" aria-hidden="true">
-          <i [ngClass]="{
-            'fas fa-check-circle': msg.type==='success',
-            'fas fa-exclamation-circle': msg.type==='error',
-            'fas fa-info-circle': msg.type==='info',
-            'fas fa-exclamation-triangle': msg.type==='warning'
-          }"></i>
+          <i [class]="iconClass(msg.type)"></i>
           </div>
           <div class="text">{{msg.text}}</div>
           <button type="button" class="close" (click)="dismiss(msg.id)" aria-label="Đóng thông báo">×</button>
@@ -41,7 +37,16 @@ import { ToastService } from '../core/services/toast.service';
 })
 export class ToastContainerComponent {
   private readonly toastService = inject(ToastService);
-  messages = () => this.toastService['messagesSubject'].value; // direct access for OnPush quick read
+  // A signal marks this OnPush view dirty whenever a toast is added or removed (a plain getter never re-rendered).
+  readonly messages = toSignal<ToastMessage[], ToastMessage[]>(this.toastService.messages$, { initialValue: [] });
   trackById = (_:number, m:{id:string}) => m.id;
+  iconClass(type: ToastMessage['type']): string {
+    switch (type) {
+      case 'success': return 'fas fa-check-circle';
+      case 'error': return 'fas fa-exclamation-circle';
+      case 'warning': return 'fas fa-exclamation-triangle';
+      default: return 'fas fa-info-circle';
+    }
+  }
   dismiss(id:string){ this.toastService.dismiss(id); }
 }

@@ -5,7 +5,7 @@ service firebase.storage {
     function isAdmin() {
       return request.auth != null
         && request.auth.token.email != null
-        && request.auth.token.email.lower() in ['bktientu@gmail.com', 'nguyenthuysy@gmail.com', 'hanguyen@thanglongfc.com', 'hieutran@thanglongfc.com'];
+        && request.auth.token.email.lower() in ['bktientu@gmail.com'];
     }
 
     // Player media: public read, admin-only write, videos capped at 50 MB.
